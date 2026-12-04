@@ -47,6 +47,12 @@ php artisan stickers:provision 5 --batch=DEV-001
 * Android App Links: `https://nfc-helper.test/.well-known/assetlinks.json`
 * Web Fallback Page: `https://nfc-helper.test/t/{sticker_uuid}`
 
+#### Running Habit Notifications
+
+From `backend/`, run `php artisan schedule:work` and `php artisan queue:work` in separate terminals. The scheduler queues due notifications each minute and the worker sends them to Expo.
+
+In production, run `php artisan schedule:run` every minute from the backend directory and keep a queue worker running. Use a shared cache for scheduler and delivery locks when processes run on multiple hosts.
+
 ---
 
 ### 2. Mobile App (`mobile/`)

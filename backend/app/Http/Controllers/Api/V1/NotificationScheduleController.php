@@ -3,15 +3,19 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\SaveNotificationScheduleRequest;
 use App\Models\Habit;
 use App\Models\NotificationSchedule;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class NotificationScheduleController extends Controller
 {
+    private const MAX_SCHEDULES_PER_ACCOUNT = 50;
+
     public function index(Habit $habit): JsonResponse
     {
         Gate::authorize('view', $habit);
@@ -23,25 +27,30 @@ class NotificationScheduleController extends Controller
         ]);
     }
 
-    public function store(Request $request, Habit $habit): JsonResponse
+    public function store(SaveNotificationScheduleRequest $request, Habit $habit): JsonResponse
     {
-        Gate::authorize('update', $habit);
+        $schedule = DB::transaction(function () use ($request, $habit): NotificationSchedule {
+            $owner = User::query()->lockForUpdate()->findOrFail($habit->user_id);
+            if ($owner->notificationSchedules()->whereHas('habit')->count() >= self::MAX_SCHEDULES_PER_ACCOUNT) {
+                throw ValidationException::withMessages([
+                    'notification_schedule' => 'An account can have up to 50 notification schedules.',
+                ]);
+            }
 
-        $schedule = $habit->notificationSchedules()->create([
-            ...$this->validatedAttributes($request),
-            'user_id' => $habit->user_id,
-        ]);
+            return $habit->notificationSchedules()->create([
+                ...$request->scheduleAttributes(),
+                'user_id' => $owner->id,
+            ]);
+        });
 
         return response()->json([
             'notification_schedule' => $this->serializeSchedule($schedule->refresh()),
         ], 201);
     }
 
-    public function update(Request $request, NotificationSchedule $notificationSchedule): JsonResponse
+    public function update(SaveNotificationScheduleRequest $request, NotificationSchedule $notificationSchedule): JsonResponse
     {
-        $this->authorizeUpdate($notificationSchedule);
-
-        $notificationSchedule->update($this->validatedAttributes($request));
+        $notificationSchedule->update($request->scheduleAttributes());
 
         return response()->json([
             'notification_schedule' => $this->serializeSchedule($notificationSchedule->refresh()),
@@ -50,41 +59,13 @@ class NotificationScheduleController extends Controller
 
     public function destroy(NotificationSchedule $notificationSchedule): JsonResponse
     {
-        $this->authorizeUpdate($notificationSchedule);
+        $habit = $notificationSchedule->habit;
+        abort_if($habit === null, 404);
+        Gate::authorize('update', $habit);
 
         $notificationSchedule->delete();
 
         return response()->json(['message' => 'Notification schedule deleted.']);
-    }
-
-    private function authorizeUpdate(NotificationSchedule $schedule): void
-    {
-        $habit = $schedule->habit;
-        abort_if($habit === null, 404);
-        Gate::authorize('update', $habit);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function validatedAttributes(Request $request): array
-    {
-        $presence = $request->isMethod('PATCH') ? ['sometimes', 'required'] : ['required'];
-        $attributes = $request->validate([
-            'channel' => ['sometimes', Rule::in(['expo_push'])],
-            'trigger_type' => [...$presence, Rule::in(['scheduled_reminder', 'missed_window'])],
-            'send_at_local_time' => [...$presence, 'date_format:H:i'],
-            'days_of_week' => ['nullable', 'array', 'list', 'min:1', 'max:7'],
-            'days_of_week.*' => ['integer', 'between:1,7', 'distinct'],
-            'is_enabled' => ['sometimes', 'boolean'],
-        ]);
-
-        if (isset($attributes['days_of_week'])) {
-            $attributes['days_of_week'] = array_map('intval', $attributes['days_of_week']);
-            sort($attributes['days_of_week']);
-        }
-
-        return $attributes;
     }
 
     /**

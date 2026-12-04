@@ -96,9 +96,11 @@ nfc-helper/
 * `channel` (`expo_push`), `trigger_type` (`scheduled_reminder` | `missed_window`)
 * `send_at_local_time` (`time`), `days_of_week` (JSON), `is_enabled` (`boolean`), `last_sent_at`
 
-Laravel's scheduler runs `notifications:evaluate` every minute. The API accepts a local time in `HH:mm` format and an optional list of ISO weekdays (`1` for Monday through `7` for Sunday). A null list uses the habit's scheduled days. Verified check-ins suppress both types of notification for the habit's logical date.
+When the scheduler and queue worker are running, `notifications:evaluate` queues due notifications every minute. An account can have up to 50 schedules across its habits. The API accepts a local time in `HH:mm` format and an optional list of ISO weekdays (`1` for Monday through `7` for Sunday). A null list uses the habit's scheduled days. Verified check-ins suppress both types of notification for the habit's logical date.
 
-A scheduled reminder is due at its configured local time. A missed-window notification waits until the first minute after the window ends or the configured send time, whichever comes later. An overnight window uses the opening date to select the weekday and look up check-ins. Configured times earlier than the opening time fall on the following calendar day. A habit without a time window is due for a missed-window notification at the configured time on the following day. Expo acceptance updates `last_sent_at` and suppresses repeat sends for that schedule on the same local day. The scheduler evaluates the current minute, so skipped runs do not generate catch-up notifications.
+A scheduled reminder is due at its configured local time. An after-midnight reminder inside an overnight window uses the date the window opened. A missed-window notification waits until the first minute after the window ends or the configured send time, whichever comes later. Its weekday and check-ins also use the opening date. For an overnight missed-window notification, a configured time earlier than the opening time falls on the following calendar day. A habit without a time window is due for a missed-window notification at the configured time on the following day.
+
+At a daylight-saving transition, a skipped send minute moves to the first valid minute. A repeated send minute uses its first occurrence for a reminder and its final occurrence for a missed-window notification. Expo acceptance updates `last_sent_at` and suppresses repeat sends on the same local day. The scheduler evaluates the current minute, so skipped runs do not generate catch-up notifications.
 
 ---
 

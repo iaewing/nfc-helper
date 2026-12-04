@@ -85,4 +85,24 @@ class NotificationScheduleTest extends TestCase
             ->assertJsonValidationErrors(['trigger_type', 'send_at_local_time']);
         $this->assertDatabaseEmpty('notification_schedules');
     }
+
+    public function test_account_quota_applies_across_habits(): void
+    {
+        $owner = User::factory()->create();
+        $existingHabit = $owner->habits()->create(['name' => 'Evening walk']);
+        $newHabit = $owner->habits()->create(['name' => 'Morning walk']);
+        $attributes = ['trigger_type' => 'scheduled_reminder', 'send_at_local_time' => '19:30'];
+        $schedules = $existingHabit->notificationSchedules()->createMany(array_fill(0, 50, [
+            ...$attributes,
+            'user_id' => $owner->id,
+        ]));
+        Sanctum::actingAs($owner);
+
+        $path = "/api/v1/habits/{$newHabit->id}/notifications";
+        $this->postJson($path, $attributes)->assertUnprocessable()
+            ->assertJsonValidationErrors('notification_schedule');
+
+        $this->deleteJson("/api/v1/notifications/{$schedules->first()->id}")->assertOk();
+        $this->postJson($path, $attributes)->assertCreated();
+    }
 }
