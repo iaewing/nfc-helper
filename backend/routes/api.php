@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CheckInController;
 use App\Http\Controllers\Api\V1\HabitController;
+use App\Http\Controllers\Api\V1\NotificationScheduleController;
 use App\Http\Controllers\Api\V1\StickerController;
 use App\Http\Controllers\Api\V1\StickerResolveController;
 use App\Http\Controllers\Api\V1\SyncController;
@@ -26,6 +27,11 @@ Route::prefix('v1')->group(function () {
         Route::get('/habits/{habit}', [HabitController::class, 'show']);
         Route::patch('/habits/{habit}', [HabitController::class, 'update']);
         Route::delete('/habits/{habit}', [HabitController::class, 'destroy']);
+
+        Route::get('/habits/{habit}/notifications', [NotificationScheduleController::class, 'index']);
+        Route::post('/habits/{habit}/notifications', [NotificationScheduleController::class, 'store']);
+        Route::patch('/notifications/{notificationSchedule}', [NotificationScheduleController::class, 'update']);
+        Route::delete('/notifications/{notificationSchedule}', [NotificationScheduleController::class, 'destroy']);
 
         Route::post('/stickers/claim', [StickerController::class, 'claim']);
         Route::get('/stickers/{uuid}/resolve', [StickerResolveController::class, 'show']);
