@@ -9,7 +9,7 @@
 | **Phase 1** | Backend Foundation & Universal Link Plumbing | Completed |
 | **Phase 2** | Expo Bootstrap, Deep Link Routing & Offline Queue | Completed |
 | **Phase 3** | Foreground NFC Claiming, Habit CRUD & Verification UI | Completed |
-| **Phase 4** | Accountability Engine, Push Notifications & Webhooks | Next Up |
+| **Phase 4** | Accountability Engine, Push Notifications & Webhooks | In Progress |
 
 ---
 
@@ -99,19 +99,19 @@
 
 ---
 
-## Phase 4: Accountability Engine, Push Notifications & Webhooks (Planned)
+## Phase 4: Accountability Engine, Push Notifications & Webhooks (In Progress)
 
 ### 4.1 Backend: Push Notification Engine (`NotificationSchedule`)
-- [ ] **Notification Schedule CRUD (`backend/app/Http/Controllers/Api/V1/NotificationScheduleController.php`):**
-  - [ ] `GET /api/v1/habits/{habit}/notifications`
-  - [ ] `POST /api/v1/habits/{habit}/notifications`
-  - [ ] `PATCH /api/v1/notifications/{notificationSchedule}`
-  - [ ] `DELETE /api/v1/notifications/{notificationSchedule}`
-- [ ] **Scheduled Nudge Dispatcher:**
-  - [ ] Create console command / queued job (`EvaluateNotificationSchedulesJob`) scheduled every minute in `backend/routes/console.php`
-  - [ ] Evaluate active `scheduled_reminder` and `missed_window` schedules against each user's IANA `timezone` and today's verified `check_ins`
-  - [ ] Dispatch push notifications to Expo Push API (`https://exp.host/--/api/v2/push/send`) with deep-link payload (`nfchelper://habits/{id}`) and update `last_sent_at`
-  - [ ] Add feature tests for timezone boundary evaluation and duplicate-send prevention
+- [x] **Notification Schedule CRUD (`backend/app/Http/Controllers/Api/V1/NotificationScheduleController.php`):**
+  - [x] `GET /api/v1/habits/{habit}/notifications`
+  - [x] `POST /api/v1/habits/{habit}/notifications`
+  - [x] `PATCH /api/v1/notifications/{notificationSchedule}`
+  - [x] `DELETE /api/v1/notifications/{notificationSchedule}`
+- [x] **Scheduled Nudge Dispatcher:**
+  - [x] Schedule the `notifications:evaluate` console command every minute in `backend/routes/console.php`
+  - [x] Evaluate active `scheduled_reminder` and `missed_window` schedules against each user's IANA `timezone` and verified `check_ins` for the habit’s logical date
+  - [x] Dispatch push notifications to Expo Push API (`https://exp.host/--/api/v2/push/send`) with deep-link payload (`nfchelper://habits/{id}`) and update `last_sent_at`
+  - [x] Add feature tests for timezone boundary evaluation and duplicate-send prevention
 
 ### 4.2 Backend: Headless Automation Webhook
 - [ ] **Webhook Endpoint (`backend/app/Http/Controllers/Api/V1/WebhookCheckInController.php`):**

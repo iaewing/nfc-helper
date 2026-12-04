@@ -96,6 +96,12 @@ nfc-helper/
 * `channel` (`expo_push`), `trigger_type` (`scheduled_reminder` | `missed_window`)
 * `send_at_local_time` (`time`), `days_of_week` (JSON), `is_enabled` (`boolean`), `last_sent_at`
 
+When the scheduler and queue worker are running, `notifications:evaluate` queues due notifications every minute. An account can have up to 50 schedules across its habits. The API accepts a local time in `HH:mm` format and an optional list of ISO weekdays (`1` for Monday through `7` for Sunday). A null list uses the habit's scheduled days. Verified check-ins suppress both types of notification for the habit's logical date.
+
+A scheduled reminder is due at its configured local time. An after-midnight reminder inside an overnight window uses the date the window opened. A missed-window notification waits until the first minute after the window ends or the configured send time, whichever comes later. Its weekday and check-ins also use the opening date. For an overnight missed-window notification, a configured time earlier than the opening time falls on the following calendar day. A habit without a time window is due for a missed-window notification at the configured time on the following day.
+
+At a daylight-saving transition, a skipped send minute moves to the first valid minute. A repeated send minute uses its first occurrence for a reminder and its final occurrence for a missed-window notification. Expo acceptance updates `last_sent_at` and suppresses repeat sends on the same local day. The scheduler evaluates the current minute, so skipped runs do not generate catch-up notifications.
+
 ---
 
 ## 5. Anti-Cheating, Edge Cases & Reliability Rules
@@ -149,5 +155,6 @@ nfc-helper/
 | `GET/PATCH` | `/api/v1/stickers/{uuid}` | Implemented | Inspect or update owned sticker label, assigned `habit_id`, or rotate webhook token |
 | `DELETE` | `/api/v1/stickers/{uuid}/claim` | Implemented | Unclaim or permanently disable a lost sticker |
 | `GET/POST/PATCH/DELETE` | `/api/v1/habits` | Implemented | Full CRUD for habits, schedules, and verification rules |
-| `GET/POST/PATCH/DELETE` | `/api/v1/habits/{habit}/notifications` | Phase 4 | Configure reminder and missed-window push schedules |
+| `GET/POST` | `/api/v1/habits/{habit}/notifications` | Implemented | List or create reminder and missed-window push schedules |
+| `PATCH/DELETE` | `/api/v1/notifications/{notificationSchedule}` | Implemented | Update or delete a push schedule |
 | `POST` | `/api/v1/webhooks/nfc/{webhook_token}` | Phase 4 | Headless check-in trigger for iOS Shortcuts / Android Tasker |
